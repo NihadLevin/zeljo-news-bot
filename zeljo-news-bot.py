@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from html.parser import HTMLParser
 from urllib.error import HTTPError
-from urllib.parse import quote_plus, urljoin, urlsplit
+from urllib.parse import parse_qs, quote_plus, urljoin, urlsplit
 from urllib.request import Request, urlopen
 
 import feedparser
@@ -51,7 +51,7 @@ IZVORI = [
     {"naziv": "SportskiPuls.ba", "sajt": "https://sportskipuls.ba/"},
     {"naziv": "Sport.ba", "sajt": "https://sport.ba/"},
     # čitanje stranice
-    # SportSport blokira sve servere (Cloudflare), pa se čita preko Google News pretrage
+    # SportSport blokira sve servere (Cloudflare), pa se čita preko Bing News pretrage
     {"naziv": "SportSport.ba", "pretraga": "https://sportsport.ba"},
     {"naziv": "SCsport.ba", "sajt": "https://scsport.raport.ba/"},
     {"naziv": "BHFudbal.ba", "stranica": "https://bhfudbal.ba/"},
@@ -215,98 +215,43 @@ def fetch_via_reader(url: str) -> str:
     return urlopen(req, timeout=40).read().decode("utf-8", errors="replace")
 
 
-# Više jednostavnih upita (Google RSS slabo radi sa složenim upitima); rezultati se spajaju.
-# Starost članka bot provjerava sam (MAX_STAROST_SATI).
+# Više jednostavnih upita; rezultati se spajaju. Starost članka bot provjerava sam (MAX_STAROST_SATI).
 REZERVA_UPITI = ["Željezničar", "Željo", "Grbavica", "Amar Osim"]
 
 
+def unwrap_bing(link: str) -> str:
+    """bing.com/news/apiclick.aspx?...&url=<pravi link> -> pravi link"""
+    p = urlsplit(link)
+    if p.netloc.endswith("bing.com") and "apiclick" in p.path:
+        return parse_qs(p.query).get("url", [link])[0]
+    return link
+
+
 def read_search(izvor: dict) -> list[dict]:
-    """Google News pretraga samo jednog portala (za portale koji blokiraju bota)."""
+    """Bing News pretraga samo jednog portala (za portale koji blokiraju bota).
+    Besplatno, bez računa i ključa; Bing odmah daje pravi link na članak."""
     dom = domain(izvor.get("pretraga") or izvor.get("stranica") or izvor.get("sajt") or izvor.get("rss"))
     entries, po_upitu = [], []
     for upit in REZERVA_UPITI:
         q = quote_plus(f"site:{dom} {upit}")
-        nadjeno = feedparser.parse(f"https://news.google.com/rss/search?q={q}&hl=bs&gl=BA&ceid=BA:bs",
-                                   agent=UA).entries
+        url = (f"https://www.bing.com/news/search?format=rss&q={q}"
+               '&qft=interval%3d"8"&setmkt=hr-HR&setlang=hr')  # zadnja sedmica
+        nadjeno = feedparser.parse(url, agent=UA).entries
         po_upitu.append(f"{upit} {len(nadjeno)}")
         entries += nadjeno
-    print(f"   Google ({dom}): " + " · ".join(po_upitu))
+    print(f"   Bing ({dom}): " + " · ".join(po_upitu))
     items, linkovi = [], set()
     for i, e in enumerate(entries):
-        link = e.get("link", "")
-        izvor_url = (e.get("source") or {}).get("href", "")
-        if not link or link in linkovi or (domain(link) != dom and domain(izvor_url) != dom):
+        link = unwrap_bing(e.get("link", ""))
+        if not link or link in linkovi or domain(link) != dom:  # Bing zna vratiti i druge portale
             continue
         linkovi.add(link)
         naslov = unescape(e.get("title", "")).strip()
-        naslov = re.sub(r"\s+-\s+[^-]+$", "", naslov) if "news.google" in link else naslov
-        e["title"] = naslov
         ts = calendar.timegm(e.published_parsed) if e.get("published_parsed") else time.time() - i
+        uvod = re.sub(r"<[^>]+>", " ", unescape(e.get("summary", "")))[:1000]
         # pretraga je već tražila ključne riječi i u tekstu članka, pa se članak ne filtrira ponovo
-        items.append({"title": e["title"] or link, "link": link, "ts": ts, "pretraga": True})
+        items.append({"title": naslov or link, "link": link, "ts": ts, "uvod": uvod, "pretraga": True})
     return items
-
-
-# ---------- Google News link -> pravi link članka ----------
-# Google u RSS-u daje svoje linkove (news.google.com/rss/articles/...). Pravi link se dobije
-# kao u browseru: sa stranice članka se pročita potpis, pa se jednim zahtjevom traže adrese.
-# (Isti postupak koristi paket googlenewsdecoder.)
-
-GN_BATCH = "https://news.google.com/_/DotsSplashUi/data/batchexecute"
-
-
-def _gn_params(art_id: str) -> tuple[str, str] | None:
-    url = f"https://news.google.com/rss/articles/{art_id}?hl=bs&gl=BA&ceid=BA:bs"
-    html = urlopen(Request(url, headers={"User-Agent": UA}), timeout=15).read().decode("utf-8", "replace")
-    sg = re.search(r'data-n-a-sg="([^"]+)"', html)
-    ts = re.search(r'data-n-a-ts="([^"]+)"', html)
-    return (sg.group(1), ts.group(1)) if sg and ts else None
-
-
-def decode_google_links(items: list[dict]) -> None:
-    """Zamijeni news.google.com linkove pravim linkovima na portal (ako ne uspije, ostaje Google link)."""
-    ctx = [["X", "X", ["X", "X"], None, None, 1, 1, "US:en", None, 1, None, None, None, None, None, 0, 1],
-           "X", "X", 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0]
-    zahtjevi = []
-    for i, it in enumerate(items):
-        art_id = urlsplit(it["link"]).path.rstrip("/").split("/")[-1]
-        try:
-            params = _gn_params(art_id)
-        except Exception:
-            params = None
-        if params:
-            sg, ts = params
-            inner = ["garturlreq", ctx, art_id, int(ts) if ts.isdigit() else ts, sg]
-            zahtjevi.append(["Fbv4je", json.dumps(inner, separators=(",", ":")), None, str(i)])
-        time.sleep(0.5)
-    if not zahtjevi:
-        return
-    body = "f.req=" + quote_plus(json.dumps([zahtjevi], separators=(",", ":")))
-    try:
-        resp = urlopen(Request(GN_BATCH, data=body.encode(), headers={
-            "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"}),
-            timeout=20).read().decode("utf-8", "replace")
-        tekst = resp.split("\n\n", 1)[1] if "\n\n" in resp else resp
-        tekst = tekst.lstrip()
-        if tekst.startswith(")]}'"):
-            tekst = tekst.split("\n", 1)[1] if "\n" in tekst else tekst[4:]
-        rows = json.loads(tekst)
-    except Exception as e:
-        print(f"⚠️ Google linkovi: {e}")
-        return
-    uspjelo = 0
-    for row in rows:
-        if not (isinstance(row, list) and len(row) >= 4 and row[0] == "wrb.fr" and isinstance(row[2], str)):
-            continue
-        try:
-            payload = json.loads(row[2])
-            idx = int(next(c for c in reversed(row[3:]) if c is not None))
-        except Exception:
-            continue
-        if isinstance(payload, list) and payload[:1] == ["garturlres"] and 0 <= idx < len(items):
-            items[idx]["link"] = payload[1]
-            uspjelo += 1
-    print(f"🔗 Google linkovi pretvoreni u prave: {uspjelo}/{len(items)}")
 
 
 class PageParser(HTMLParser):
@@ -609,11 +554,6 @@ def new_items(items: list[dict], max_sati: float = MAX_STAROST_SATI) -> list[dic
             for k in it["kljucevi"]:
                 seen[k] = now
 
-    google = [it for it in fresh if "news.google.com" in it["link"]]
-    if google:
-        decode_google_links(google)
-        for it in google:
-            it["kljucevi"].append(clean_url(it["link"]))  # i pravi link se pamti
     return sorted(fresh, key=lambda x: x["ts"])
 
 

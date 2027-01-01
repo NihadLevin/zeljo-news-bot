@@ -14,7 +14,7 @@ The bot searches the title, link and full article text, so any mention of the cl
 ## How it works
 
 1. cron-job.org triggers the GitHub Actions workflow every 15 minutes from 07:00 to 23:45 (Sarajevo time), which runs `zeljo-news-bot.py`. Nothing runs at night; night articles are posted in the first morning run.
-2. The script reads the portals, via RSS where available and by reading the front page for the rest. SportSport.ba blocks servers (Cloudflare), so it is read through a Google News search of that site, and Google links are converted back to direct SportSport links.
+2. The script reads the portals, via RSS where available and by reading the front page for the rest. SportSport.ba blocks servers (Cloudflare), so it is read through a Bing News search of that site (free, no account), which gives direct SportSport links. Bing is also the fallback for any other portal that returns nothing.
 3. Articles that mention the club are posted to Discord through a webhook.
 4. Posted articles are saved in `vijesti_vidjene.json`, so they are never repeated.
 
