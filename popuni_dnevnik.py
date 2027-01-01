@@ -57,6 +57,16 @@ def provjeri(par):
             break
     if not naslov:
         return None
+    # samo članci objavljeni danas (stranice kategorija nude i starije članke,
+    # koje bot vidi, ali ne objavljuje); bez datuma = preskoči
+    objavljen = None
+    for pattern in bot.DATUM:
+        m = pattern.search(html)
+        if m and (ts := bot.parse_date(m.group(1))):
+            objavljen = ts
+            break
+    if not objavljen or objavljen < ponoc:
+        return None
     tekst = bot.article_text(html)
     zaglavlje = f"{naslov} {link}"
     if sve:
@@ -68,7 +78,7 @@ def provjeri(par):
     if not ok:
         return None
     return {"naslov": naslov, "link": link, "portal": naziv, "vrijeme": t,
-            "uvod": " ".join(tekst.split())[:400]}
+            "uvod": " ".join(tekst.split())[:400], "popunjeno": True}
 
 
 with ThreadPoolExecutor(max_workers=16) as pool:
@@ -78,6 +88,11 @@ try:
     dnevnik = json.load(open(bot.DNEVNIK_FILE, encoding="utf-8"))
 except (FileNotFoundError, json.JSONDecodeError):
     dnevnik = []
+dnevnik = [d for d in dnevnik if "link" in d]
+# prethodno popunjavanje (bez provjere datuma) se briše i radi ponovo;
+# prvi pokušaj nije imao oznaku, pa se briše sve što je starije od uvođenja dnevnika
+UVEDEN = datetime(2027, 1, 1, 14, 12, tzinfo=ZoneInfo("Europe/Sarajevo")).timestamp()
+dnevnik = [d for d in dnevnik if not d.get("popunjeno") and d.get("vrijeme", 0) >= UVEDEN]
 postojeci = {bot.clean_url(d["link"]) for d in dnevnik}
 novi = [n for n in nadjeni if bot.clean_url(n["link"]) not in postojeci]
 dnevnik += novi
