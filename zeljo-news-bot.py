@@ -34,7 +34,8 @@ IZVORI = [
     {"naziv": "BosnaInfo", "rss": "https://bosnainfo.ba/feed/"},
     # Vijesti.ba u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita tekst
     {"naziv": "Vijesti.ba", "rss": "https://www.vijesti.ba/rss/", "otvori": True},
-    {"naziv": "Fokus.ba", "rss": "https://www.fokus.ba/sport/feed/", "otvori": True},
+    # Fokus.ba: samo RSS rubrike Fudbal (u RSS-u je samo kratak uvod, pa bot otvara članke)
+    {"naziv": "Fokus.ba", "rss": "https://www.fokus.ba/sport/fudbal/feed/", "otvori": True},
     {"naziv": "Jabuka.tv", "rss": "https://www.jabuka.tv/sport/feed", "otvori": True},
     # SportDC u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita tekst.
     # Pokriva i niže lige (Željezničar Banja Luka i drugi), pa za njega važi
