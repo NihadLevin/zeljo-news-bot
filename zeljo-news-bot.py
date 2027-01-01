@@ -68,7 +68,9 @@ IZVORI = [
     {"naziv": "SportskiPuls.ba", "rss": "https://sportskipuls.ba/kategorija/nogomet/kup-bih/feed/", "otvori": True},
     {"naziv": "SportskiPuls.ba", "rss": "https://sportskipuls.ba/kategorija/nogomet/1-liga-fbih/feed/", "otvori": True},
     {"naziv": "SportskiPuls.ba", "rss": "https://sportskipuls.ba/kategorija/nogomet/1-liga-rs/feed/", "otvori": True},
-    {"naziv": "Sport.ba", "sajt": "https://sport.ba/"},
+    # Sport.ba nema RSS: čita se stranica Vijesti; članak je sport.ba/news/<naslov>
+    {"naziv": "Sport.ba", "stranica": "https://sport.ba/news",
+     "uzorak": r"^https://sport\.ba/news/[a-z0-9-]+$"},
     # čitanje stranice
     # SportSport blokira sve servere (Cloudflare), pa se čita preko Bing News pretrage
     {"naziv": "SportSport.ba", "pretraga": "https://sportsport.ba"},
