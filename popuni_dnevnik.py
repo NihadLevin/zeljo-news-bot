@@ -65,7 +65,7 @@ def provjeri(par):
         if m and (ts := bot.parse_date(m.group(1))):
             objavljen = ts
             break
-    if not objavljen or objavljen < ponoc:
+    if objavljen and objavljen < ponoc:
         return None
     tekst = bot.article_text(html)
     zaglavlje = f"{naslov} {link}"
@@ -77,8 +77,11 @@ def provjeri(par):
         ok = bot.matches(zaglavlje) or bot.mentions(tekst) >= bot.TEKST_MIN_SPOMINJANJA
     if not ok:
         return None
+    if not objavljen and not (sve or (bot.matches_strict if strogo else bot.matches)(zaglavlje)):
+        return None  # bez datuma: samo ako se Željo spominje u naslovu/linku
     return {"naslov": naslov, "link": link, "portal": naziv, "vrijeme": t,
-            "uvod": " ".join(tekst.split())[:400], "popunjeno": True}
+            "uvod": " ".join(tekst.split())[:400], "popunjeno": True,
+            "bez_datuma": not objavljen}
 
 
 with ThreadPoolExecutor(max_workers=16) as pool:
@@ -104,4 +107,4 @@ json.dump({"zadnji": ponoc}, open("sazetak_stanje.json", "w", encoding="utf-8"))
 
 print(f"Dodano u dnevnik: {len(novi)}")
 for n in novi:
-    print(f"  {n['portal']}: {n['naslov']}")
+    print(f"  {'(bez datuma) ' if n.get('bez_datuma') else ''}{n['portal']}: {n['naslov']} | {n['link']}")
