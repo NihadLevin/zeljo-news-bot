@@ -36,7 +36,7 @@ jobs:
         run: |
           git config user.name "vijesti-bot"
           git config user.email "vijesti-bot@users.noreply.github.com"
-          git add vijesti_vidjene.json
+          git add vijesti_vidjene.json objavljeno_dnevnik.json 2>/dev/null || git add vijesti_vidjene.json
           git diff --cached --quiet && exit 0
           git commit -m "Ažurirane objavljene vijesti"
           # ako je u međuvremenu neko promijenio repozitorij (npr. izmjena koda),

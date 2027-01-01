@@ -58,3 +58,7 @@ If a portal keeps showing `0` or ⚠️, its page structure has probably changed
 
 - The bot posts only the title and link and never copies article text.
 - The webhook URL is a secret, so keep it only in GitHub Secrets.
+
+## Daily summary
+
+`dnevni_sazetak.py` (workflow `sazetak.yml`) runs every evening at 23:00 Sarajevo time. It reads the articles the news bot posted since the last summary (`objavljeno_dnevnik.json`), asks a free model on GitHub Models (`openai/gpt-4o-mini`, no extra key: the workflow's built-in token has `models: read`) to write a short summary in Bosnian, and posts it to the same Discord channel with the list of links. If the AI call fails, only the list is posted. It can also be started with "Run workflow" or from cron-job.org.

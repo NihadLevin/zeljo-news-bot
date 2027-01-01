@@ -175,6 +175,7 @@ DUPLIKATI_PO_NASLOVU = False
 
 PRVI_PUT_SATI = 24       # pri prvom pokretanju objavi sve članke iz zadnjih ovoliko sati
 SEEN_FILE = "vijesti_vidjene.json"
+DNEVNIK_FILE = "objavljeno_dnevnik.json"  # objavljeni članci, za dnevni sažetak (dnevni_sazetak.py)
 UA = ("Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36")
 
@@ -204,6 +205,27 @@ def save_seen() -> None:
         del seen[k]
     with open(SEEN_FILE, "w", encoding="utf-8") as f:
         json.dump(seen, f)
+
+
+def zapisi_u_dnevnik(objavljeni: list[dict]) -> None:
+    """Doda objavljene članke u dnevnik za večernji sažetak (čuva zadnja 3 dana)."""
+    if not objavljeni:
+        return
+    try:
+        with open(DNEVNIK_FILE, encoding="utf-8") as f:
+            dnevnik = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
+        dnevnik = []
+    granica = time.time() - 3 * 86400
+    dnevnik = [d for d in dnevnik if d.get("vrijeme", 0) >= granica]
+    for it in objavljeni:
+        tekst = it.get("uvod") or it.get("tekst") or ""
+        dnevnik.append({
+            "naslov": it["title"], "link": it["link"], "portal": it["source"],
+            "vrijeme": time.time(), "uvod": " ".join(tekst.split())[:400],
+        })
+    with open(DNEVNIK_FILE, "w", encoding="utf-8") as f:
+        json.dump(dnevnik, f, ensure_ascii=False, indent=0)
 
 
 # ---------- pomoćne ----------
@@ -670,6 +692,7 @@ def main() -> None:
     fresh = new_items(fetch_all(), PRVI_PUT_SATI if first_run else MAX_STAROST_SATI)
 
     objavljeno = 0
+    za_dnevnik: list[dict] = []
     try:
         for it in fresh:
             if it.get("slug"):  # naslov je bio samo iz linka, uzmi pravi sa stranice članka
@@ -677,6 +700,7 @@ def main() -> None:
             try:
                 post(article_embed(it))
                 objavljeno += 1
+                za_dnevnik.append(it)
             except HTTPError as e:
                 if e.code == 429 or e.code >= 500:
                     raise  # Discord trenutno ne radi: ostali se objave u sljedećem pokretanju
@@ -687,6 +711,7 @@ def main() -> None:
                 seen[k] = time.time()
     finally:
         save_seen()  # sačuvaj i ako objava pukne na pola; neobjavljeni se pokušaju ponovo
+        zapisi_u_dnevnik(za_dnevnik)
         print(f"{time.strftime('%d.%m. %H:%M')} objavljeno {objavljeno}/{len(fresh)}")
 
 
