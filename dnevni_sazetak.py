@@ -25,6 +25,7 @@ DNEVNIK_FILE = "objavljeno_dnevnik.json"   # written by zeljo-news-bot.py
 STANJE_FILE = "sazetak_stanje.json"        # when the last summary was posted
 MODEL = "openai/gpt-4o-mini"               # free on GitHub Models
 AI_URL = "https://models.github.ai/inference/chat/completions"
+PROBA = os.getenv("PROBA", "") == "true"   # test: print to the log instead of Discord, keep state
 ZONA = ZoneInfo("Europe/Sarajevo")
 MAX_CLANAKA = 40                           # keep the AI request small (free-tier token limit)
 BOJA = 0x1E5AA8
@@ -73,20 +74,34 @@ def ai_summary(clanci: list[dict]) -> dict | None:
         "max_tokens": 1500,
         "response_format": {"type": "json_object"},
     }).encode()
-    req = Request(AI_URL, data=body, headers={
-        "Authorization": f"Bearer {GITHUB_TOKEN}",
-        "Content-Type": "application/json",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-    })
-    try:
-        odgovor = json.loads(urlopen(req, timeout=90).read())
-        sadrzaj = odgovor["choices"][0]["message"]["content"].strip()
-    except HTTPError as e:
-        print(f"⚠️ GitHub Models odbio zahtjev ({e.code}): {e.read()[:300]!r}")
-        return None
-    except Exception as e:
-        print(f"⚠️ GitHub Models: {e}")
+    sadrzaj = None
+    for pokusaj in range(1, 4):
+        req = Request(AI_URL, data=body, headers={
+            "Authorization": f"Bearer {GITHUB_TOKEN}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "zeljo-news-bot",
+        })
+        sirovo = b""
+        try:
+            with urlopen(req, timeout=90) as resp:
+                sirovo = resp.read()
+                if resp.headers.get("Content-Encoding") == "gzip":
+                    import gzip
+                    sirovo = gzip.decompress(sirovo)
+                status = resp.status
+            odgovor = json.loads(sirovo)
+            sadrzaj = odgovor["choices"][0]["message"]["content"].strip()
+            break
+        except HTTPError as e:
+            print(f"⚠️ GitHub Models odbio zahtjev ({e.code}), pokušaj {pokusaj}: {e.read()[:500]!r}")
+            if e.code not in (429, 500, 502, 503, 504):
+                return None
+        except Exception as e:
+            print(f"⚠️ GitHub Models, pokušaj {pokusaj}: {e} | odgovor: {sirovo[:500]!r}")
+        time.sleep(10 * pokusaj)
+    if sadrzaj is None:
         return None
     try:
         podaci = json.loads(sadrzaj.removeprefix("```json").removesuffix("```").strip())
@@ -116,6 +131,9 @@ def ai_summary(clanci: list[dict]) -> dict | None:
     return {"tacke": tacke, "grupe": grupe}
 
 def post(payload: dict) -> None:
+    if PROBA:
+        print("PROBA, poruka bi bila:\n" + json.dumps(payload, ensure_ascii=False, indent=1))
+        return
     body = json.dumps({**payload, "username": "Vijesti",
                        "allowed_mentions": {"parse": []}}).encode()
     for _ in range(5):
@@ -207,6 +225,9 @@ def main() -> None:
         grupa = len(ai["grupe"]) if ai and ai["grupe"] else 0
         print(f"Sažetak poslan: {len(clanci)} članaka, {grupa} vijesti, AI: {'da' if sazetak else 'ne'}")
 
+    if PROBA:
+        print("PROBA: vrijeme zadnjeg sažetka se ne mijenja")
+        return
     stanje["zadnji"] = time.time()
     with open(STANJE_FILE, "w", encoding="utf-8") as f:
         json.dump(stanje, f)

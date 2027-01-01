@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 22 * * *"      # 23:00 po sarajevskom zimskom vremenu (ljeti bude 00:00)
   workflow_dispatch:          # dugme "Run workflow" (ili poziv sa cron-job.org)
+    inputs:
+      proba:
+        description: "Proba: sažetak samo u log, ne na Discord"
+        type: boolean
+        default: false
 
 permissions:
   contents: write             # da može sačuvati sazetak_stanje.json
@@ -28,6 +33,7 @@ jobs:
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROBA: ${{ inputs.proba }}
         run: python dnevni_sazetak.py
 
       - name: Sačuvaj vrijeme sažetka
