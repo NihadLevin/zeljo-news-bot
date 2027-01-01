@@ -31,6 +31,9 @@ OSL_UZORAK = r"^https://www\.oslobodjenje\.ba/sport/fudbal/[a-z0-9-]+/[a-z0-9-]+
 IZVORI = [
     # RSS
     {"naziv": "Klix.ba", "rss": "https://www.klix.ba/rss"},
+    # i stranica Nogomet: na busy danima članak brzo ispadne iz RSS-a (Klix objavljuje puno)
+    {"naziv": "Klix.ba", "stranica": "https://www.klix.ba/sport/nogomet",
+     "uzorak": r"^https://www\.klix\.ba/sport/nogomet/[a-z0-9-]+/\d+$"},
     {"naziv": "BosnaInfo", "rss": "https://bosnainfo.ba/feed/"},
     # Vijesti.ba u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita tekst
     {"naziv": "Vijesti.ba", "rss": "https://www.vijesti.ba/rss/", "otvori": True},
