@@ -1,0 +1,34 @@
+name: Popuni dnevnik (jednokratno)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vijesti
+  cancel-in-progress: false
+
+jobs:
+  popuni:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python popuni_dnevnik.py
+      - run: |
+          git config user.name "vijesti-bot"
+          git config user.email "vijesti-bot@users.noreply.github.com"
+          git add objavljeno_dnevnik.json sazetak_stanje.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Dnevnik popunjen današnjim člancima"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1
