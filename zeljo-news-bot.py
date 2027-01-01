@@ -136,7 +136,7 @@ def load_seen() -> bool:
 
 
 def save_seen() -> None:
-    granica = time.time() - 30 * 86400  # zaboravi starije od 30 dana
+    granica = time.time() - 14 * 86400  # zaboravi starije od 14 dana (članci stariji od 48 h se ionako preskaču)
     for k in [k for k, t in seen.items() if t < granica]:
         del seen[k]
     with open(SEEN_FILE, "w", encoding="utf-8") as f:
