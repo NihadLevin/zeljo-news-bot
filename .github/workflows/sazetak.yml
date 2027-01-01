@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: write             # da može sačuvati sazetak_stanje.json
-  models: read                # besplatni AI na GitHub Models, bez dodatnog ključa
 
 concurrency:
   group: vijesti              # ista grupa kao bot za vijesti, da ne rade istovremeno
@@ -29,24 +28,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Proba poziva GitHub Models (samo u probi)
-        if: ${{ inputs.proba }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          curl -sS -i "https://models.github.ai/inference/chat/completions" \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            -H "Content-Type: application/json" \
-            -d '{"model":"openai/gpt-4o-mini","messages":[{"role":"user","content":"Reci zdravo"}]}' | head -c 1500 || true
-          echo
-          curl -sS "https://models.github.ai/catalog/models" -H "Authorization: Bearer $GITHUB_TOKEN" | head -c 600 || true
-
       - name: Napravi i objavi sažetak
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PROBA: ${{ inputs.proba }}
         run: python dnevni_sazetak.py
 

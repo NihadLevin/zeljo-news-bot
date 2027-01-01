@@ -2,16 +2,15 @@
 Daily summary bot
 -----------------
 Once a day (evening) it reads the articles the news bot posted since the last
-summary (objavljeno_dnevnik.json), asks a free AI model on GitHub Models to write
-a short summary in Bosnian, and posts it to Discord with the list of links.
-
-No extra account or key: inside GitHub Actions the built-in GITHUB_TOKEN can call
-GitHub Models when the workflow has `permissions: models: read`.
-If the AI call fails, only the list of headlines is posted.
+summary (objavljeno_dnevnik.json), asks Google Gemini (free tier, API key in the
+GEMINI_API_KEY secret) to write a short summary in Bosnian and to group articles
+about the same story, and posts it to Discord with the links grouped by story.
+Without a key, or if Gemini fails, only the list of links is posted.
 """
 
 import json
 import os
+import re
 import time
 from datetime import datetime
 from urllib.error import HTTPError
@@ -19,12 +18,12 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 WEBHOOK = os.getenv("DISCORD_WEBHOOK", "")
-GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
+GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "")   # optional override, e.g. gemini-2.5-flash
 
 DNEVNIK_FILE = "objavljeno_dnevnik.json"   # written by zeljo-news-bot.py
 STANJE_FILE = "sazetak_stanje.json"        # when the last summary was posted
-MODEL = "openai/gpt-4o-mini"               # free on GitHub Models
-AI_URL = "https://models.github.ai/inference/chat/completions"
+GEMINI_API = "https://generativelanguage.googleapis.com/v1beta"
 PROBA = os.getenv("PROBA", "") == "true"   # test: print to the log instead of Discord, keep state
 ZONA = ZoneInfo("Europe/Sarajevo")
 MAX_CLANAKA = 40                           # keep the AI request small (free-tier token limit)
@@ -54,54 +53,67 @@ def load(path: str, default):
         return default
 
 
+def gemini_request(path: str, body: dict | None = None) -> dict:
+    req = Request(f"{GEMINI_API}/{path}", data=json.dumps(body).encode() if body else None,
+                  headers={"x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json"})
+    with urlopen(req, timeout=90) as resp:
+        return json.loads(resp.read())
+
+
+def gemini_models() -> list[str]:
+    """Flash models that can write text, newest first (non-lite before lite, stable before preview)."""
+    if GEMINI_MODEL:
+        return [GEMINI_MODEL.removeprefix("models/")]
+    try:
+        modeli = gemini_request("models?pageSize=200").get("models", [])
+    except Exception as e:
+        print(f"⚠️ Gemini lista modela: {e}")
+        return ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    imena = []
+    for m in modeli:
+        ime = m.get("name", "").removeprefix("models/")
+        if "generateContent" not in m.get("supportedGenerationMethods", []) or "flash" not in ime:
+            continue
+        if any(x in ime for x in ("image", "tts", "audio", "live", "thinking", "embedding")):
+            continue
+        imena.append(ime)
+
+    def kljuc(ime: str):
+        broj = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", ime)[:1]] or [0.0]
+        return ("lite" in ime, "preview" in ime or "exp" in ime, -broj[0], ime)
+
+    return sorted(imena, key=kljuc)[:4]
+
+
 def ai_summary(clanci: list[dict]) -> dict | None:
-    """Ask GitHub Models for bullet points and story groups; None if not available.
+    """Ask Gemini for bullet points and story groups; None if not available.
     Returns {"tacke": [str], "grupe": [{"naslov": str, "clanci": [0-based indexes]}]}."""
-    if not GITHUB_TOKEN:
-        print("⚠️ Nema GITHUB_TOKEN, sažetak bez AI-ja")
+    if not GEMINI_KEY:
+        print("ℹ️ Nema GEMINI_API_KEY, šalje se samo lista članaka")
         return None
     lista = "\n".join(
         f"[{i}] {c['naslov']} ({c['portal']}): {c.get('uvod', '')[:300]}"
         for i, c in enumerate(clanci, 1)
     )
-    body = json.dumps({
-        "model": MODEL,
-        "messages": [
-            {"role": "system", "content": UPUTA},
-            {"role": "user", "content": "Današnji članci:\n" + lista},
-        ],
-        "temperature": 0.2,
-        "max_tokens": 1500,
-        "response_format": {"type": "json_object"},
-    }).encode()
+    body = {
+        "systemInstruction": {"parts": [{"text": UPUTA}]},
+        "contents": [{"role": "user", "parts": [{"text": "Današnji članci:\n" + lista}]}],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2000,
+                             "responseMimeType": "application/json"},
+    }
     sadrzaj = None
-    for pokusaj in range(1, 4):
-        req = Request(AI_URL, data=body, headers={
-            "Authorization": f"Bearer {GITHUB_TOKEN}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "zeljo-news-bot",
-        })
-        sirovo = b""
+    for model in gemini_models():
         try:
-            with urlopen(req, timeout=90) as resp:
-                sirovo = resp.read()
-                if resp.headers.get("Content-Encoding") == "gzip":
-                    import gzip
-                    sirovo = gzip.decompress(sirovo)
-                status = resp.status
-            odgovor = json.loads(sirovo)
-            sadrzaj = odgovor["choices"][0]["message"]["content"].strip()
+            odgovor = gemini_request(f"models/{model}:generateContent", body)
+            dijelovi = odgovor["candidates"][0]["content"]["parts"]
+            sadrzaj = "".join(d.get("text", "") for d in dijelovi).strip()
+            print(f"Gemini model: {model}")
             break
         except HTTPError as e:
-            print(f"⚠️ GitHub Models odbio zahtjev ({e.code}), pokušaj {pokusaj}: {e.read()[:500]!r}")
-            if e.code not in (429, 500, 502, 503, 504):
-                return None
+            print(f"⚠️ Gemini {model} odbio zahtjev ({e.code}): {e.read()[:300]!r}")
         except Exception as e:
-            print(f"⚠️ GitHub Models, pokušaj {pokusaj}: {e} | odgovor: {sirovo[:500]!r}")
-        time.sleep(10 * pokusaj)
-    if sadrzaj is None:
+            print(f"⚠️ Gemini {model}: {e}")
+    if not sadrzaj:
         return None
     try:
         podaci = json.loads(sadrzaj.removeprefix("```json").removesuffix("```").strip())
