@@ -34,9 +34,14 @@ IZVORI = [
     # i stranica Nogomet: na busy danima članak brzo ispadne iz RSS-a (Klix objavljuje puno)
     {"naziv": "Klix.ba", "stranica": "https://www.klix.ba/sport/nogomet",
      "uzorak": r"^https://www\.klix\.ba/sport/nogomet/[a-z0-9-]+/\d+$"},
-    {"naziv": "BosnaInfo", "rss": "https://bosnainfo.ba/feed/"},
-    # Vijesti.ba u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita tekst
-    {"naziv": "Vijesti.ba", "rss": "https://www.vijesti.ba/rss/", "otvori": True},
+    # BosnaInfo: sport.bosnainfo.ba nema RSS za fudbal, čita se stranica Fudbal;
+    # članak je sport.bosnainfo.ba/fudbal/<naslov>/ (bočne trake imaju i druge sportove)
+    {"naziv": "BosnaInfo", "stranica": "https://sport.bosnainfo.ba/fudbal/",
+     "uzorak": r"^https://sport\.bosnainfo\.ba/fudbal/[a-z0-9-]+$"},
+    # Vijesti.ba nema RSS za fudbal: čita se stranica kategorije Fudbal;
+    # članak je vijesti.ba/clanak/<broj>/<naslov>
+    {"naziv": "Vijesti.ba", "stranica": "https://www.vijesti.ba/kategorija/fudbal",
+     "uzorak": r"^https://www\.vijesti\.ba/clanak/\d+/[a-z0-9-]+$"},
     # Fokus.ba: samo RSS rubrike Fudbal (u RSS-u je samo kratak uvod, pa bot otvara članke)
     {"naziv": "Fokus.ba", "rss": "https://www.fokus.ba/sport/fudbal/feed/", "otvori": True},
     {"naziv": "Jabuka.tv", "rss": "https://www.jabuka.tv/sport/feed", "otvori": True},
