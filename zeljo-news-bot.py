@@ -40,8 +40,9 @@ IZVORI = [
     # Pokriva i niže lige (Željezničar Banja Luka i drugi), pa za njega važi
     # strože pravilo: samo "Željezničar" nije dovoljno (vidi STROGE_RIJECI)
     {"naziv": "SportDC", "rss": "https://www.sportdc.net/rss", "otvori": True, "strogo": True},
-    # N1 u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita cijeli tekst
-    {"naziv": "N1 BiH", "rss": "https://n1info.ba/feed", "otvori": True},
+    # N1: samo RSS rubrike Nogomet (ne cijeli portal). U RSS-u je samo kratak uvod,
+    # pa bot otvara nove članke da pročita cijeli tekst
+    {"naziv": "N1 BiH", "rss": "https://n1info.ba/sport/nogomet/feed/", "otvori": True},
     {"naziv": "FK Željezničar", "rss": "https://fkzeljeznicar.ba/feed/", "sve": True},
     # navijačka grupa The Maniacs: sve njihove objave su o Želji, pa se objavljuje sve
     {"naziv": "The Maniacs", "rss": "https://themaniacs.org/feed/", "sve": True},
