@@ -34,10 +34,10 @@ IZVORI = [
     {"naziv": "Vijesti.ba", "rss": "https://www.vijesti.ba/rss/", "otvori": True},
     {"naziv": "Fokus.ba", "rss": "https://www.fokus.ba/sport/feed/", "otvori": True},
     {"naziv": "Jabuka.tv", "rss": "https://www.jabuka.tv/sport/feed", "otvori": True},
-    # SportDC u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita tekst
-    # SportDC pokriva i niže lige (Željezničar Banja Luka i drugi), pa za njega važi
+    # SportDC u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita tekst.
+    # Pokriva i niže lige (Željezničar Banja Luka i drugi), pa za njega važi
     # strože pravilo: samo "Željezničar" nije dovoljno (vidi STROGE_RIJECI)
-    {"naziv": "SportDC", "rss": "https://www.sportdc.net/rss", "otvori": False, "strogo": True},
+    {"naziv": "SportDC", "rss": "https://www.sportdc.net/rss", "otvori": True, "strogo": True},
     # N1 u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita cijeli tekst
     {"naziv": "N1 BiH", "rss": "https://n1info.ba/feed", "otvori": True},
     {"naziv": "FK Željezničar", "rss": "https://fkzeljeznicar.ba/feed/", "sve": True},
@@ -585,8 +585,11 @@ def new_items(items: list[dict], max_sati: float = MAX_STAROST_SATI) -> list[dic
         novi.append(it)
 
     # portali bez RSS-a: otvori nove članke (paralelno) da se vidi tekst i pravi datum
-    otvori = [it for it in novi if it.get("stranica")
-              or (it.get("otvori") and not matches(" ".join((it["title"], it["link"], it.get("uvod", "")))))]
+    def vec_jasno(it: dict) -> bool:  # naslov/uvod već dovoljni, ne treba otvarati članak
+        zaglavlje = " ".join((it["title"], it["link"], it.get("uvod", "")))
+        return matches_strict(zaglavlje) if it.get("strogo") else matches(zaglavlje)
+
+    otvori = [it for it in novi if it.get("stranica") or (it.get("otvori") and not vec_jasno(it))]
     if otvori:
         with ThreadPoolExecutor(max_workers=8) as pool:
             list(pool.map(page_details, otvori))
