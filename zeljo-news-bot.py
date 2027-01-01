@@ -26,6 +26,7 @@ import feedparser
 WEBHOOK = os.getenv("DISCORD_WEBHOOK", "")  # postavlja se u GitHub Secrets
 
 # "sve": True znači da se objavljuje svaki članak, bez filtera ključnih riječi.
+SPORTDC_UZORAK = r"^https://(www\.)?sportdc\.net/vest/\d+-[a-z0-9-]+$"
 OSL_UZORAK = r"^https://www\.oslobodjenje\.ba/sport/fudbal/[a-z0-9-]+/[a-z0-9-]+$"
 
 IZVORI = [
@@ -49,6 +50,17 @@ IZVORI = [
     # Pokriva i niže lige (Željezničar Banja Luka i drugi), pa za njega važi
     # strože pravilo: samo "Željezničar" nije dovoljno (vidi STROGE_RIJECI)
     {"naziv": "SportDC", "rss": "https://www.sportdc.net/rss", "otvori": True, "strogo": True},
+    # i stranice kategorija (nemaju RSS); isto strogo pravilo; članak je sportdc.net/vest/<broj>-<naslov>
+    {"naziv": "SportDC", "stranica": "https://www.sportdc.net/news/128-fudbal-premijer-liga-bih", "strogo": True,
+     "uzorak": SPORTDC_UZORAK},
+    {"naziv": "SportDC", "stranica": "https://www.sportdc.net/news/127-fudbal-prva-liga-rs", "strogo": True,
+     "uzorak": SPORTDC_UZORAK},
+    {"naziv": "SportDC", "stranica": "https://www.sportdc.net/news/181-fudbal-prelazni-rok", "strogo": True,
+     "uzorak": SPORTDC_UZORAK},
+    {"naziv": "SportDC", "stranica": "https://www.sportdc.net/news/129-fudbal-lige-federacije", "strogo": True,
+     "uzorak": SPORTDC_UZORAK},
+    {"naziv": "SportDC", "stranica": "https://www.sportdc.net/news/134-fudbal-ostalo-bih", "strogo": True,
+     "uzorak": SPORTDC_UZORAK},
     # N1: samo RSS rubrike Nogomet (ne cijeli portal). U RSS-u je samo kratak uvod,
     # pa bot otvara nove članke da pročita cijeli tekst
     {"naziv": "N1 BiH", "rss": "https://n1info.ba/sport/nogomet/feed/", "otvori": True},
