@@ -87,8 +87,10 @@ IZVORI = [
     # Avaz.ba nema RSS: čita se stranica Nogomet; članak je avaz.ba/sport/nogomet/<broj>/<naslov>
     {"naziv": "Avaz.ba", "stranica": "https://avaz.ba/sport/nogomet",
      "uzorak": r"^https://avaz\.ba/sport/nogomet/\d+/[a-z0-9-]+$"},
-    {"naziv": "Faktor.ba", "stranica": "https://faktor.ba/sport",
-     "uzorak": r"^https://faktor\.ba/sport/[a-z0-9-]+/[a-z0-9-]+/\d+$"},
+    # Faktor.ba nema RSS: čita se stranica Fudbal; članak je faktor.ba/sport/fudbal/<naslov>/<broj>
+    # (bočne trake "Najnovije"/"Najčitanije" imaju i druge teme, pa se uzimaju samo fudbal linkovi)
+    {"naziv": "Faktor.ba", "stranica": "https://faktor.ba/sport/fudbal",
+     "uzorak": r"^https://faktor\.ba/sport/fudbal/[a-z0-9-]+/\d+$"},
     # Radio Sarajevo nema RSS, ali ima stranicu samo za FK Željezničar
     {"naziv": "Radio Sarajevo", "stranica": "https://radiosarajevo.ba/tagovi/FK%20%C5%BDeljezni%C4%8Dar"},
     # i stranica Nogomet, za članke o Želji koji nemaju tag; članak je .../sport/nogomet/<naslov>/<broj>
