@@ -75,7 +75,9 @@ IZVORI = [
     # SCsport.ba: čitaju se stranice kategorija Premijer liga BiH i Ostale bh. lige
     {"naziv": "SCsport.ba", "stranica": "https://scsport.raport.ba/kategorija/fudbal/premijer-liga-bih"},
     {"naziv": "SCsport.ba", "stranica": "https://scsport.raport.ba/kategorija/fudbal/ostale-bh-lige"},
-    {"naziv": "BHFudbal.ba", "stranica": "https://bhfudbal.ba/"},
+    # BHFudbal.ba: kategorija Domaći fudbal; članak je bhfudbal.ba/post/<broj>/<naslov>
+    {"naziv": "BHFudbal.ba", "stranica": "https://bhfudbal.ba/kategorija/2/domaci-fudbal",
+     "uzorak": r"^https://bhfudbal\.ba/post/\d+/[a-z0-9-]+$"},
     # Sportske.ba nema RSS: čitaju se stranice kategorija domaćeg fudbala
     {"naziv": "Sportske.ba", "stranica": "https://sportske.ba/k/fudbal/premijer-liga-bih/"},
     {"naziv": "Sportske.ba", "stranica": "https://sportske.ba/k/fudbal/nize-lige/"},
