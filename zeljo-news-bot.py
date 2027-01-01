@@ -63,8 +63,9 @@ IZVORI = [
     # čitanje stranice
     # SportSport blokira sve servere (Cloudflare), pa se čita preko Bing News pretrage
     {"naziv": "SportSport.ba", "pretraga": "https://sportsport.ba"},
-    # SCsport.ba: čita se stranica kategorije Premijer liga BiH
+    # SCsport.ba: čitaju se stranice kategorija Premijer liga BiH i Ostale bh. lige
     {"naziv": "SCsport.ba", "stranica": "https://scsport.raport.ba/kategorija/fudbal/premijer-liga-bih"},
+    {"naziv": "SCsport.ba", "stranica": "https://scsport.raport.ba/kategorija/fudbal/ostale-bh-lige"},
     {"naziv": "BHFudbal.ba", "stranica": "https://bhfudbal.ba/"},
     # Sportske.ba nema RSS: čitaju se stranice kategorija domaćeg fudbala
     {"naziv": "Sportske.ba", "stranica": "https://sportske.ba/k/fudbal/premijer-liga-bih/"},
