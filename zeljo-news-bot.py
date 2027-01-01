@@ -91,6 +91,9 @@ IZVORI = [
      "uzorak": r"^https://faktor\.ba/sport/[a-z0-9-]+/[a-z0-9-]+/\d+$"},
     # Radio Sarajevo nema RSS, ali ima stranicu samo za FK Željezničar
     {"naziv": "Radio Sarajevo", "stranica": "https://radiosarajevo.ba/tagovi/FK%20%C5%BDeljezni%C4%8Dar"},
+    # i stranica Nogomet, za članke o Želji koji nemaju tag; članak je .../sport/nogomet/<naslov>/<broj>
+    {"naziv": "Radio Sarajevo", "stranica": "https://radiosarajevo.ba/sport/nogomet",
+     "uzorak": r"^https://radiosarajevo\.ba/sport/nogomet/[a-z0-9-]+/\d+$"},
 ]
 
 # Članak se objavljuje ako naslov, link ili uvod (kod RSS-a) spominje nešto s ovih lista.
