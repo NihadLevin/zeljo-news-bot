@@ -49,7 +49,11 @@ IZVORI = [
     {"naziv": "MeridianSport.ba", "rss": "https://meridiansport.ba/fudbal/federacija-bih/rss", "otvori": True},
     {"naziv": "MeridianSport.ba", "rss": "https://meridiansport.ba/fudbal/republika-srpska/rss", "otvori": True},
     {"naziv": "Oslobođenje", "sajt": "https://www.oslobodjenje.ba/"},
-    {"naziv": "SportBC.ba", "sajt": "https://sportbc.ba/"},
+    # SportBC.ba: RSS samo za kategorije domaćeg fudbala
+    {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/premijer-liga-bih/feed/", "otvori": True},
+    {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/kup-bih/feed", "otvori": True},
+    {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/prva-liga-fbih/feed/", "otvori": True},
+    {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/ostale-bh-lige/feed/", "otvori": True},
     {"naziv": "SportskiPuls.ba", "sajt": "https://sportskipuls.ba/"},
     {"naziv": "Sport.ba", "sajt": "https://sport.ba/"},
     # čitanje stranice
