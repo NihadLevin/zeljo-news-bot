@@ -84,7 +84,9 @@ IZVORI = [
     {"naziv": "Sportske.ba", "stranica": "https://sportske.ba/k/fudbal/premijer-liga-bih/"},
     {"naziv": "Sportske.ba", "stranica": "https://sportske.ba/k/fudbal/nize-lige/"},
     {"naziv": "Sportske.ba", "stranica": "https://sportske.ba/k/fudbal/omladinski-fudbal/"},
-    {"naziv": "Avaz.ba", "stranica": "https://avaz.ba/sport"},
+    # Avaz.ba nema RSS: čita se stranica Nogomet; članak je avaz.ba/sport/nogomet/<broj>/<naslov>
+    {"naziv": "Avaz.ba", "stranica": "https://avaz.ba/sport/nogomet",
+     "uzorak": r"^https://avaz\.ba/sport/nogomet/\d+/[a-z0-9-]+$"},
     {"naziv": "Faktor.ba", "stranica": "https://faktor.ba/sport",
      "uzorak": r"^https://faktor\.ba/sport/[a-z0-9-]+/[a-z0-9-]+/\d+$"},
     # Radio Sarajevo nema RSS, ali ima stranicu samo za FK Željezničar
