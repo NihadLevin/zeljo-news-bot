@@ -54,7 +54,11 @@ IZVORI = [
     {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/kup-bih/feed", "otvori": True},
     {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/prva-liga-fbih/feed/", "otvori": True},
     {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/ostale-bh-lige/feed/", "otvori": True},
-    {"naziv": "SportskiPuls.ba", "sajt": "https://sportskipuls.ba/"},
+    # SportskiPuls.ba: RSS samo za kategorije domaćeg nogometa
+    {"naziv": "SportskiPuls.ba", "rss": "https://sportskipuls.ba/kategorija/nogomet/wwin-liga/feed/", "otvori": True},
+    {"naziv": "SportskiPuls.ba", "rss": "https://sportskipuls.ba/kategorija/nogomet/kup-bih/feed/", "otvori": True},
+    {"naziv": "SportskiPuls.ba", "rss": "https://sportskipuls.ba/kategorija/nogomet/1-liga-fbih/feed/", "otvori": True},
+    {"naziv": "SportskiPuls.ba", "rss": "https://sportskipuls.ba/kategorija/nogomet/1-liga-rs/feed/", "otvori": True},
     {"naziv": "Sport.ba", "sajt": "https://sport.ba/"},
     # čitanje stranice
     # SportSport blokira sve servere (Cloudflare), pa se čita preko Bing News pretrage
