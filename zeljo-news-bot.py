@@ -570,16 +570,18 @@ def page_details(it: dict) -> None:
 def new_items(items: list[dict], max_sati: float = MAX_STAROST_SATI) -> list[dict]:
     now = time.time()
     novi = []
+    ovaj_krug: set[str] = set()  # isti članak s dva izvora u istom pokretanju
     for it in sorted(items, key=lambda x: x["ts"]):
         key = clean_url(it["link"])
-        if key in seen:  # isti link nikad dvaput
+        if key in seen or key in ovaj_krug:  # isti link nikad dvaput
             continue
+        it["kljucevi"] = [key]
         if DUPLIKATI_PO_NASLOVU:
             title_key = "t:" + fold(it["title"])
-            if title_key in seen:
+            if title_key in seen or title_key in ovaj_krug:
                 continue
-            seen[title_key] = now
-        seen[key] = now
+            it["kljucevi"].append(title_key)
+        ovaj_krug.update(it["kljucevi"])
         novi.append(it)
 
     # portali bez RSS-a: otvori nove članke (paralelno) da se vidi tekst i pravi datum
@@ -600,12 +602,15 @@ def new_items(items: list[dict], max_sati: float = MAX_STAROST_SATI) -> list[dic
             provjeren = it["sve"] or it.get("pretraga") or matches(tekst) or u_tekstu
         if provjeren and now - it["ts"] <= max_sati * 3600:
             fresh.append(it)
+        else:  # ne objavljuje se: zapamti odmah da se ne otvara ponovo
+            for k in it["kljucevi"]:
+                seen[k] = now
 
     google = [it for it in fresh if "news.google.com" in it["link"]]
     if google:
         decode_google_links(google)
         for it in google:
-            seen[clean_url(it["link"])] = now  # i pravi link se pamti
+            it["kljucevi"].append(clean_url(it["link"]))  # i pravi link se pamti
     return sorted(fresh, key=lambda x: x["ts"])
 
 
@@ -658,14 +663,25 @@ def main() -> None:
     # prvo pokretanje: sve iz zadnjih PRVI_PUT_SATI, inače svi novi članci
     fresh = new_items(fetch_all(), PRVI_PUT_SATI if first_run else MAX_STAROST_SATI)
 
+    objavljeno = 0
     try:
         for it in fresh:
             if it.get("slug"):  # naslov je bio samo iz linka, uzmi pravi sa stranice članka
                 it["title"] = real_title(it["link"]) or it["title"]
-            post(article_embed(it))
+            try:
+                post(article_embed(it))
+                objavljeno += 1
+            except HTTPError as e:
+                if e.code == 429 or e.code >= 500:
+                    raise  # Discord trenutno ne radi: ostali se objave u sljedećem pokretanju
+                # Discord odbija baš ovaj članak (npr. neispravan naslov): preskoči ga
+                print(f"⚠️ Discord odbio članak ({e.code}): {it['link']}")
+            # članak se pamti kao objavljen tek kad je stvarno poslan (ili odbijen)
+            for k in it["kljucevi"]:
+                seen[k] = time.time()
     finally:
-        save_seen()  # sačuvaj i ako objava pukne na pola
-    print(f"{time.strftime('%d.%m. %H:%M')} objavljeno {len(fresh)}")
+        save_seen()  # sačuvaj i ako objava pukne na pola; neobjavljeni se pokušaju ponovo
+        print(f"{time.strftime('%d.%m. %H:%M')} objavljeno {objavljeno}/{len(fresh)}")
 
 
 if __name__ == "__main__":
