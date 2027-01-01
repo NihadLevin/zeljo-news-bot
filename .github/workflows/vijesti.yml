@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -37,4 +37,12 @@ jobs:
           git config user.name "vijesti-bot"
           git config user.email "vijesti-bot@users.noreply.github.com"
           git add vijesti_vidjene.json
-          git diff --cached --quiet || (git commit -m "Ažurirane objavljene vijesti" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "Ažurirane objavljene vijesti"
+          # ako je u međuvremenu neko promijenio repozitorij (npr. izmjena koda),
+          # prvo preuzmi te izmjene pa pokušaj ponovo, da se objavljeni članci ne izgube
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1

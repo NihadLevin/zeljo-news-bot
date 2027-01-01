@@ -98,8 +98,9 @@ IZVORI = [
     {"naziv": "Sport.ba", "stranica": "https://sport.ba/news",
      "uzorak": r"^https://sport\.ba/news/[a-z0-9-]+$"},
     # čitanje stranice
-    # SportSport blokira sve servere (Cloudflare), pa se čita preko Bing News pretrage
-    {"naziv": "SportSport.ba", "pretraga": "https://sportsport.ba"},
+    # SportSport: čita se stranica BiH fudbala. Ako ga Cloudflare blokira, bot
+    # sam prelazi na rezervu (čitač, pa Bing pretraga)
+    {"naziv": "SportSport.ba", "stranica": "https://sportsport.ba/fudbal/bosna-i-hercegovina/"},
     # SCsport.ba: čitaju se stranice kategorija Premijer liga BiH i Ostale bh. lige
     {"naziv": "SCsport.ba", "stranica": "https://scsport.raport.ba/kategorija/fudbal/premijer-liga-bih"},
     {"naziv": "SCsport.ba", "stranica": "https://scsport.raport.ba/kategorija/fudbal/ostale-bh-lige"},
