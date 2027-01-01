@@ -35,7 +35,9 @@ IZVORI = [
     {"naziv": "Fokus.ba", "rss": "https://www.fokus.ba/sport/feed/", "otvori": True},
     {"naziv": "Jabuka.tv", "rss": "https://www.jabuka.tv/sport/feed", "otvori": True},
     # SportDC u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita tekst
-    {"naziv": "SportDC", "rss": "https://www.sportdc.net/rss", "otvori": False},
+    # SportDC pokriva i niže lige (Željezničar Banja Luka i drugi), pa za njega važi
+    # strože pravilo: samo "Željezničar" nije dovoljno (vidi STROGE_RIJECI)
+    {"naziv": "SportDC", "rss": "https://www.sportdc.net/rss", "otvori": False, "strogo": True},
     # N1 u RSS-u daje samo kratak uvod, pa bot otvara nove članke da pročita cijeli tekst
     {"naziv": "N1 BiH", "rss": "https://n1info.ba/feed", "otvori": True},
     {"naziv": "FK Željezničar", "rss": "https://fkzeljeznicar.ba/feed/", "sve": True},
@@ -85,6 +87,17 @@ LJUDI = [
 ]
 
 KLJUCNE_RIJECI = KLUB + LJUDI
+
+# Za izvore sa "strogo": True (trenutno samo SportDC) samo "Željezničar" nije dovoljno,
+# jer se može raditi o drugom klubu tog imena. Članak mora imati jasan znak da je o
+# Želji iz Sarajeva: nešto s ove liste ili nekog iz LJUDI.
+STROGE_RIJECI = [
+    "zeljeznicar* sarajev*",   # Željezničar Sarajevo, FK Željezničar Sarajeva...
+    "sarajevsk* zeljeznicar*", # sarajevski Željezničar
+    "zeljo",
+    "grbavic*",
+    "manijac*",
+] + LJUDI
 
 # Kod portala s RSS-om bot čita i cijeli tekst članka. Ako se klub ne spominje u
 # naslovu ni uvodu, članak se objavi kad se u tekstu spomene bar ovoliko puta.
@@ -154,6 +167,13 @@ KLJUCNE = re.compile("|".join(keyword_regex(k) for k in KLJUCNE_RIJECI)) if KLJU
 
 def matches(text: str) -> bool:
     return KLJUCNE is None or bool(KLJUCNE.search(fold(text)))
+
+
+STROGE = re.compile("|".join(keyword_regex(k) for k in STROGE_RIJECI))
+
+
+def matches_strict(text: str) -> bool:
+    return bool(STROGE.search(fold(text)))
 
 
 def mentions(text: str) -> int:
@@ -491,6 +511,7 @@ def fetch_all() -> list[dict]:
             it["source"] = izvor["naziv"]
             it["sve"] = izvor.get("sve", False)
             it["otvori"] = izvor.get("otvori", False)
+            it["strogo"] = izvor.get("strogo", False)
         status.append(f"{izvor['naziv']} {len(found)}")
         items.extend(found)
     print("Izvori: " + " · ".join(status))
@@ -573,7 +594,10 @@ def new_items(items: list[dict], max_sati: float = MAX_STAROST_SATI) -> list[dic
     for it in novi:
         tekst = " ".join((it["title"], it["link"], it.get("uvod", "")))
         u_tekstu = TEKST_MIN_SPOMINJANJA > 0 and mentions(it.get("tekst", "")) >= TEKST_MIN_SPOMINJANJA
-        provjeren = it["sve"] or it.get("pretraga") or matches(tekst) or u_tekstu
+        if it.get("strogo"):  # SportDC: mora biti jasno da je Željo iz Sarajeva
+            provjeren = matches_strict(tekst + " " + it.get("tekst", ""))
+        else:
+            provjeren = it["sve"] or it.get("pretraga") or matches(tekst) or u_tekstu
         if provjeren and now - it["ts"] <= max_sati * 3600:
             fresh.append(it)
 
