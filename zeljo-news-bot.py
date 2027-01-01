@@ -43,9 +43,11 @@ IZVORI = [
     {"naziv": "FK Željezničar", "rss": "https://fkzeljeznicar.ba/feed/", "sve": True},
     # navijačka grupa The Maniacs: sve njihove objave su o Želji, pa se objavljuje sve
     {"naziv": "The Maniacs", "rss": "https://themaniacs.org/feed/", "sve": True},
-    {"naziv": "Sportske.ba", "sajt": "https://sportske.ba/"},
-    {"naziv": "Reprezentacija.ba", "sajt": "https://reprezentacija.ba/"},
-    {"naziv": "MeridianSport.ba", "sajt": "https://meridiansport.ba/"},
+    # Reprezentacija.ba i MeridianSport.ba: RSS samo za domaći fudbal (ne cijeli portal)
+    {"naziv": "Reprezentacija.ba", "rss": "https://reprezentacija.ba/rubrika/domaci-fudbal/feed", "otvori": True},
+    {"naziv": "MeridianSport.ba", "rss": "https://meridiansport.ba/fudbal/premijer-liga-bih/rss", "otvori": True},
+    {"naziv": "MeridianSport.ba", "rss": "https://meridiansport.ba/fudbal/federacija-bih/rss", "otvori": True},
+    {"naziv": "MeridianSport.ba", "rss": "https://meridiansport.ba/fudbal/republika-srpska/rss", "otvori": True},
     {"naziv": "Oslobođenje", "sajt": "https://www.oslobodjenje.ba/"},
     {"naziv": "SportBC.ba", "sajt": "https://sportbc.ba/"},
     {"naziv": "SportskiPuls.ba", "sajt": "https://sportskipuls.ba/"},
@@ -55,6 +57,10 @@ IZVORI = [
     {"naziv": "SportSport.ba", "pretraga": "https://sportsport.ba"},
     {"naziv": "SCsport.ba", "sajt": "https://scsport.raport.ba/"},
     {"naziv": "BHFudbal.ba", "stranica": "https://bhfudbal.ba/"},
+    # Sportske.ba nema RSS: čitaju se stranice kategorija domaćeg fudbala
+    {"naziv": "Sportske.ba", "stranica": "https://sportske.ba/k/fudbal/premijer-liga-bih/"},
+    {"naziv": "Sportske.ba", "stranica": "https://sportske.ba/k/fudbal/nize-lige/"},
+    {"naziv": "Sportske.ba", "stranica": "https://sportske.ba/k/fudbal/omladinski-fudbal/"},
     {"naziv": "Avaz.ba", "stranica": "https://avaz.ba/sport"},
     {"naziv": "Faktor.ba", "stranica": "https://faktor.ba/sport",
      "uzorak": r"^https://faktor\.ba/sport/[a-z0-9-]+/[a-z0-9-]+/\d+$"},
