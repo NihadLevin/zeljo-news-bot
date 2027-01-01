@@ -65,6 +65,8 @@ IZVORI = [
     {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/kup-bih/feed", "otvori": True},
     {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/prva-liga-fbih/feed/", "otvori": True},
     {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/ostale-bh-lige/feed/", "otvori": True},
+    # SportskeVijesti.com: RSS kategorije BH nogomet (daje cijeli tekst članka)
+    {"naziv": "SportskeVijesti.com", "rss": "https://sportskevijesti.com/category/nogomet/bh-nogomet/feed/"},
     # SportskiPuls.ba: RSS samo za kategorije domaćeg nogometa
     {"naziv": "SportskiPuls.ba", "rss": "https://sportskipuls.ba/kategorija/nogomet/wwin-liga/feed/", "otvori": True},
     {"naziv": "SportskiPuls.ba", "rss": "https://sportskipuls.ba/kategorija/nogomet/kup-bih/feed/", "otvori": True},
