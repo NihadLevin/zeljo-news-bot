@@ -26,6 +26,8 @@ import feedparser
 WEBHOOK = os.getenv("DISCORD_WEBHOOK", "")  # postavlja se u GitHub Secrets
 
 # "sve": True znači da se objavljuje svaki članak, bez filtera ključnih riječi.
+OSL_UZORAK = r"^https://www\.oslobodjenje\.ba/sport/fudbal/[a-z0-9-]+/[a-z0-9-]+$"
+
 IZVORI = [
     # RSS
     {"naziv": "Klix.ba", "rss": "https://www.klix.ba/rss"},
@@ -48,7 +50,14 @@ IZVORI = [
     {"naziv": "MeridianSport.ba", "rss": "https://meridiansport.ba/fudbal/premijer-liga-bih/rss", "otvori": True},
     {"naziv": "MeridianSport.ba", "rss": "https://meridiansport.ba/fudbal/federacija-bih/rss", "otvori": True},
     {"naziv": "MeridianSport.ba", "rss": "https://meridiansport.ba/fudbal/republika-srpska/rss", "otvori": True},
-    {"naziv": "Oslobođenje", "sajt": "https://www.oslobodjenje.ba/"},
+    # Oslobođenje: čitaju se stranice kategorija domaćeg fudbala; članak je
+    # .../sport/fudbal/<kategorija>/<naslov-clanka>/
+    {"naziv": "Oslobođenje", "stranica": "https://www.oslobodjenje.ba/sport/fudbal/wwin-liga-bih/", "uzorak": OSL_UZORAK},
+    {"naziv": "Oslobođenje", "stranica": "https://www.oslobodjenje.ba/sport/fudbal/kup-bih/", "uzorak": OSL_UZORAK},
+    {"naziv": "Oslobođenje", "stranica": "https://www.oslobodjenje.ba/sport/fudbal/nize-lige-bih/", "uzorak": OSL_UZORAK},
+    {"naziv": "Oslobođenje", "stranica": "https://www.oslobodjenje.ba/sport/fudbal/omladinski-fudbal/", "uzorak": OSL_UZORAK},
+    {"naziv": "Oslobođenje", "stranica": "https://www.oslobodjenje.ba/sport/fudbal/ostalo/", "uzorak": OSL_UZORAK},
+    {"naziv": "Oslobođenje", "stranica": "https://www.oslobodjenje.ba/sport/fudbal/futsal/", "uzorak": OSL_UZORAK},
     # SportBC.ba: RSS samo za kategorije domaćeg fudbala
     {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/premijer-liga-bih/feed/", "otvori": True},
     {"naziv": "SportBC.ba", "rss": "https://sportbc.ba/c/fudbal/kup-bih/feed", "otvori": True},
